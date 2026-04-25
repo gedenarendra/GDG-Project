@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -56,11 +55,12 @@ class HomeController extends _$HomeController {
     state = state.copyWith(isLoading: true);
 
     try {
+      final imageBytes = await state.image!.readAsBytes();
       await ref
           .read(classificationControllerProvider.notifier)
           .classify(
-            image: File(state.image!.path),
-            contextText: state.contextText,
+            image: imageBytes,
+            text: state.contextText,
           );
     } finally {
       state = state.copyWith(isLoading: false);

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import '../models/classification_result.dart';
 
@@ -54,21 +54,18 @@ class ClassifierService {
       );
 
   Future<ClassificationResult> classify(
-    File image, {
-    String? userContext,
+    Uint8List? imageBytes, {
+    String? text,
   }) async {
-    developer.log('Reading image bytes...', name: 'ClassifierService');
-    final imageBytes = await image.readAsBytes();
+    // Input guard
+    if (imageBytes == null && (text == null || text.isEmpty)) {
+      throw Exception('Gambar atau teks deskripsi harus disediakan.');
+    }
 
-    final promptText = StringBuffer();
-    promptText.writeln(
-      'Tugas Anda adalah mengklasifikasikan sampah dalam gambar ini ke dalam '
-      'taksonomi tiga tempat sampah di Bali: organik, non-organik, atau residu. '
-      'Analisis detail gambar tersebut dan tentukan kategori yang paling tepat.',
-    );
+    final promptText = StringBuffer('Klasifikasikan sampah berikut.');
 
-    if (userContext != null && userContext.isNotEmpty) {
-      promptText.writeln('\nKonteks tambahan dari pengguna: $userContext');
+    if (text != null && text.isNotEmpty) {
+      promptText.writeln('\nKonteks tambahan dari pengguna: $text');
     }
 
     developer.log(
@@ -79,7 +76,7 @@ class ClassifierService {
       final response = await _model
           .generateContent([
             Content.multi([
-              DataPart('image/jpeg', imageBytes),
+              if (imageBytes != null) DataPart('image/jpeg', imageBytes),
               TextPart(promptText.toString()),
             ]),
           ])
@@ -89,13 +86,7 @@ class ClassifierService {
         'Response received from Gemini.',
         name: 'ClassifierService',
       );
-      String text = response.text ?? '';
-
-      // Remove markdown code blocks if present
-      if (text.startsWith('```')) {
-        text = text.replaceAll(RegExp(r'^```json\s*|```\s*$'), '');
-      }
-      text = text.trim();
+      final text = response.text?.trim() ?? '';
 
       if (text.isEmpty) {
         developer.log('Response text is empty!', name: 'ClassifierService');

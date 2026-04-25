@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -174,7 +175,9 @@ class HomeScreen extends ConsumerWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: state.image != null
-            ? Image.file(File(state.image!.path), fit: BoxFit.cover)
+            ? (kIsWeb
+                ? Image.network(state.image!.path, fit: BoxFit.cover)
+                : Image.file(File(state.image!.path), fit: BoxFit.cover))
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -222,9 +225,10 @@ class HomeScreen extends ConsumerWidget {
                 title: Text('Take Photo', style: GoogleFonts.outfit()),
                 onTap: () async {
                   Navigator.pop(context);
-                  if (Platform.isWindows ||
-                      Platform.isMacOS ||
-                      Platform.isLinux) {
+                  if (!kIsWeb &&
+                      (Platform.isWindows ||
+                          Platform.isMacOS ||
+                          Platform.isLinux)) {
                     final XFile? image = await Navigator.push(
                       context,
                       MaterialPageRoute(

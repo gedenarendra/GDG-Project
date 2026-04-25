@@ -1,5 +1,5 @@
 import 'dart:developer' as developer;
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../models/classification_result.dart';
 import 'classifier_provider.dart';
@@ -13,13 +13,13 @@ class ClassificationController extends _$ClassificationController {
     return null;
   }
 
-  Future<void> classify({required File image, String? contextText}) async {
+  Future<void> classify({required Uint8List image, String? text}) async {
     developer.log('Starting classification...', name: 'ClassificationController');
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       final service = ref.read(classifierProvider);
       developer.log('Calling service.classify...', name: 'ClassificationController');
-      final result = await service.classify(image, userContext: contextText);
+      final result = await service.classify(image, text: text);
       developer.log('Classification successful!', name: 'ClassificationController');
       return result;
     });
